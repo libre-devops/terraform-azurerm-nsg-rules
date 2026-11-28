@@ -45,7 +45,7 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
@@ -62,7 +62,7 @@ resource "azurerm_application_security_group" "this" {
 # A centrally-managed NSG with its own secure default rules (priorities 4020 to 4096).
 module "nsg" {
   source  = "libre-devops/nsg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -73,7 +73,8 @@ module "nsg" {
 
 # Complete call: layer several workload rules onto the existing NSG. Priorities (200 to 220) are
 # chosen not to collide with the NSG's own default rules, and the rules exercise the fuller surface
-# (a plural destination_port_ranges and an application security group destination).
+# (a plural destination_port_ranges, an application security group destination and a rule's own
+# timeouts).
 module "nsg_rules" {
   source = "../../"
 
@@ -90,6 +91,7 @@ module "nsg_rules" {
       source_address_prefix      = "VirtualNetwork"
       destination_address_prefix = "*"
       description                = "Allow HTTPS from within the virtual network."
+      timeouts                   = { create = "45m" }
     }
     "AllowWebToAsgInbound" = {
       priority                                   = 210
@@ -120,35 +122,35 @@ module "nsg_rules" {
 ## Requirements
 
 | Name | Version |
-|------|---------|
+| ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Modules
 
 | Name | Source | Version |
-|------|--------|---------|
-| <a name="module_nsg"></a> [nsg](#module\_nsg) | libre-devops/nsg/azurerm | ~> 4.0 |
+| ---- | ------ | ------- |
+| <a name="module_nsg"></a> [nsg](#module\_nsg) | libre-devops/nsg/azurerm | ~> 5.0 |
 | <a name="module_nsg_rules"></a> [nsg\_rules](#module\_nsg\_rules) | ../../ | n/a |
-| <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/rg/azurerm | ~> 4.0 |
+| <a name="module_rg"></a> [rg](#module\_rg) | libre-devops/rg/azurerm | ~> 5.0 |
 | <a name="module_tags"></a> [tags](#module\_tags) | libre-devops/tags/azurerm | ~> 4.0 |
 
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [azurerm_application_security_group.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/application_security_group) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_deployed_branch"></a> [deployed\_branch](#input\_deployed\_branch) | Git branch the deployment came from. Auto-filled in CI from TF\_VAR\_deployed\_branch. | `string` | `""` | no |
 | <a name="input_deployed_repo"></a> [deployed\_repo](#input\_deployed\_repo) | Repository URL the deployment came from. Auto-filled in CI from TF\_VAR\_deployed\_repo. | `string` | `""` | no |
 | <a name="input_loc"></a> [loc](#input\_loc) | Outfix: short Azure region code used in resource names (for example uks). | `string` | `"uks"` | no |
@@ -158,7 +160,7 @@ module "nsg_rules" {
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_added_rule_ids"></a> [added\_rule\_ids](#output\_added\_rule\_ids) | The ids of the rules added to the NSG by the nsg-rules module. |
 | <a name="output_nsg_id"></a> [nsg\_id](#output\_nsg\_id) | The id of the network security group the rules were added to. |
 | <a name="output_tags"></a> [tags](#output\_tags) | The tags applied to the resources. |

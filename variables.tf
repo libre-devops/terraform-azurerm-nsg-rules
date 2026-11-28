@@ -9,7 +9,7 @@ variable "network_security_group_id" {
 }
 
 variable "security_rules" {
-  description = "The NSG rules to add to the existing NSG, keyed by rule name. Each rule needs priority (100 to 4096, unique within the NSG including rules defined elsewhere on it), direction (Inbound/Outbound), access (Allow/Deny), and protocol (Tcp/Udp/Icmp/Esp/Ah/*); set exactly one of the singular or plural form for each of source_port, destination_port, source_address, and destination_address."
+  description = "The NSG rules to add to the existing NSG, keyed by rule name. Each rule needs priority (100 to 4096, unique within the NSG including rules defined elsewhere on it), direction (Inbound/Outbound), access (Allow/Deny), and protocol (Tcp/Udp/Icmp/Esp/Ah/*); set exactly one of the singular or plural form for each of source_port, destination_port, source_address, and destination_address. timeouts (create, read, update, delete, for example \"30m\") sets the rule's own timeouts; a key left unset uses the provider's default."
   type = map(object({
     priority                                   = number
     direction                                  = string
@@ -26,6 +26,12 @@ variable "security_rules" {
     destination_address_prefixes               = optional(list(string))
     source_application_security_group_ids      = optional(list(string))
     destination_application_security_group_ids = optional(list(string))
+    timeouts = optional(object({
+      create = optional(string)
+      read   = optional(string)
+      update = optional(string)
+      delete = optional(string)
+    }), {})
   }))
   default = {}
 

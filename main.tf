@@ -32,4 +32,11 @@ resource "azurerm_network_security_rule" "this" {
   destination_address_prefixes               = each.value.destination_address_prefixes
   source_application_security_group_ids      = each.value.source_application_security_group_ids
   destination_application_security_group_ids = each.value.destination_application_security_group_ids
+
+  timeouts {
+    create = each.value.timeouts.create
+    read   = each.value.timeouts.read
+    update = each.value.timeouts.update
+    delete = each.value.timeouts.delete
+  }
 }

@@ -33,12 +33,20 @@ because the `nsg` module manages its rules as **standalone** `azurerm_network_se
 Keep priorities from colliding with rules defined elsewhere on the same NSG. Useful for layering
 workload- or team-owned rules onto a shared, centrally-managed NSG.
 
+Every argument and block of `azurerm_network_security_rule` can be set through `security_rules`, with
+nothing left out. A rule's inputs, checks and timeouts match those of the `nsg` module's
+`security_rules`, so a rule moves between the two modules unchanged.
+
+**Timeouts:** each rule in `security_rules` takes its own `timeouts` (`create`, `read`, `update` and
+`delete`, for example `"30m"`). Every key is optional with no default, so the provider's own default
+applies unless you set one.
+
 ## Usage
 
 ```hcl
 module "nsg_rules" {
   source  = "libre-devops/nsg-rules/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   network_security_group_id = module.nsg.id
 
@@ -57,12 +65,26 @@ module "nsg_rules" {
 }
 ```
 
+## Upgrading from 4.x
+
+This release needs azurerm `>= 5.0.0, < 6.0.0`. azurerm 5 removed or renamed no argument of
+`azurerm_network_security_rule`, so no input changes: a 4.x call works unchanged.
+
+azurerm 5 registers no resource providers by default, so the calling stack's provider block should
+list what it needs, for example `resource_providers_to_register = ["Microsoft.Network"]` (or the
+subscription must already have it registered).
+
+Everything else is new and optional: `timeouts` on each rule in `security_rules`. In the
+`security_rules` output, each rule's `timeouts` is now an object (each key null unless you set it)
+rather than null.
+
 ## Examples
 
 - [`examples/minimal`](./examples/minimal) - creates an NSG with the `nsg` module, then adds a single
   rule to it with this module.
 - [`examples/complete`](./examples/complete) - adds several rules (including one targeting an
-  application security group) to an NSG created by the `nsg` module, with priorities chosen not to
+  application security group, and one with its own timeouts) to an NSG created by the `nsg` module,
+  with priorities chosen not to
   collide with the NSG's own default rules.
 
 ## Developing
@@ -74,7 +96,8 @@ just with `brew install just`, or `uv tool add rust-just` then `uv run just <rec
 
 Run `just` to list recipes: `just update-ldo-pwsh` (install or force-update LibreDevOpsHelpers from
 PSGallery), `just validate`, `just scan` (Trivy only), `just pwsh-analyze` (PSScriptAnalyzer only),
-`just plan`, `just apply`, `just destroy`, `just e2e`, `just test`, and `just docs` (the
+`just schema-coverage` (every provider argument and block exposed; needs uv), `just plan`,
+`just apply`, `just destroy`, `just e2e`, `just test`, and `just docs` (the
 plan/apply/destroy recipes mirror the action, including the storage firewall dance; `just e2e`
 applies an example then always destroys it, defaulting to `minimal`, so nothing is left running).
 Releasing is also `just`:

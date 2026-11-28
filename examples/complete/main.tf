@@ -19,7 +19,7 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
@@ -36,7 +36,7 @@ resource "azurerm_application_security_group" "this" {
 # A centrally-managed NSG with its own secure default rules (priorities 4020 to 4096).
 module "nsg" {
   source  = "libre-devops/nsg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -47,7 +47,8 @@ module "nsg" {
 
 # Complete call: layer several workload rules onto the existing NSG. Priorities (200 to 220) are
 # chosen not to collide with the NSG's own default rules, and the rules exercise the fuller surface
-# (a plural destination_port_ranges and an application security group destination).
+# (a plural destination_port_ranges, an application security group destination and a rule's own
+# timeouts).
 module "nsg_rules" {
   source = "../../"
 
@@ -64,6 +65,7 @@ module "nsg_rules" {
       source_address_prefix      = "VirtualNetwork"
       destination_address_prefix = "*"
       description                = "Allow HTTPS from within the virtual network."
+      timeouts                   = { create = "45m" }
     }
     "AllowWebToAsgInbound" = {
       priority                                   = 210
